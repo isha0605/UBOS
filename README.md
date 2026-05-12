@@ -43,15 +43,3 @@ http://127.0.0.1:5000
 ```
 
 The SQLite database file `ubos.db` is created automatically on first run.
-
-## Interview Talking Points
-
-- The app uses modular Flask routes for `/dashboard`, `/inventory`, `/crm`, `/helpdesk`, `/sales`, and `/commitments`.
-- SQLite constraints and route-level validation protect core business rules.
-- Sales and inventory are connected, showing a real ERP-style transaction workflow.
-- CommitSense acts as an operational promise-tracking layer, not a generic task manager.
-- Commitment timeline events explain ownership, status changes, delay reasons, and automated risk evaluations.
-- Inventory Confidence answers whether stock can be trusted operationally, not just whether quantity is greater than zero.
-- Confidence history shows score drops and verification events, which demonstrates auditability and warehouse accountability.
-- The dashboard turns operational data into decisions with KPIs and charts.
-- The code intentionally stays simple so each module can be explained clearly in an apprenticeship interview.
