@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block page_title %}Commitment #{{ commitment.commitment_id }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>{{ commitment.title }}</h3>
+                <span>{{ commitment.source_module }} #{{ commitment.related_entity_id or '-' }}</span>
+            </div>
+            <p>{{ commitment.description }}</p>
+            <div class="detail-grid">
+                <div><span>Owner</span><strong>{{ commitment.owner_name }}</strong></div>
+                <div><span>Department</span><strong>{{ commitment.department }}</strong></div>
+                <div><span>Deadline</span><strong>{{ commitment.promised_deadline }}</strong></div>
+                <div><span>SLA</span><strong>{{ deadline_label(commitment) }}</strong></div>
+                <div><span>Status</span><strong>{{ commitment.current_status }}</strong></div>
+                <div><span>Risk</span><strong>{{ commitment.risk_level }}</strong></div>
+            </div>
+            <div class="impact-note mt-4">
+                <span>Impact Note</span>
+                <p>{{ commitment.impact_note or "No impact note captured." }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Update Commitment</h3>
+                <span>Timeline entry</span>
+            </div>
+            <form method="post" class="stacked-form">
+                <input type="hidden" name="action" value="update">
+                <input class="form-control" name="actor" value="Operations Admin" required>
+                <select class="form-select" name="current_status">
+                    {% for status in statuses %}
+                        <option {{ 'selected' if status == commitment.current_status else '' }}>{{ status }}</option>
+                    {% endfor %}
+                </select>
+                <select class="form-select" name="risk_level">
+                    {% for risk in risk_levels %}
+                        <option {{ 'selected' if risk == commitment.risk_level else '' }}>{{ risk }}</option>
+                    {% endfor %}
+                </select>
+                <textarea class="form-control" name="note" rows="3" placeholder="Update note or delay reason"></textarea>
+                <button class="btn btn-primary w-100">Save Update</button>
+            </form>
+            {% if commitment.current_status != 'Completed' %}
+                <form method="post" class="mt-4">
+                    <input type="hidden" name="action" value="complete">
+                    <input type="hidden" name="actor" value="Operations Admin">
+                    <input type="hidden" name="note" value="Marked completed from commitment detail page.">
+                    <button class="btn btn-outline-primary w-100">Mark Completed</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-xl-12">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Accountability Timeline</h3>
+                <span>Status changes and risk events</span>
+            </div>
+            <div class="timeline">
+                {% for event in timeline %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div>
+                            <strong>{{ event.event_type }}</strong>
+                            <span>{{ event.created_at }} by {{ event.actor }}</span>
+                            <p>{{ event.note }}</p>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="muted-box">No timeline events yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

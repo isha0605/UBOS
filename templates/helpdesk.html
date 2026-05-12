@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block page_title %}Helpdesk{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="panel">
+            <div class="panel-heading"><h3>New Ticket</h3></div>
+            <form method="post" class="stacked-form">
+                <input class="form-control" name="title" placeholder="Ticket title" required>
+                <textarea class="form-control" name="description" rows="4" placeholder="Description" required></textarea>
+                <select class="form-select" name="status">
+                    {% for status in statuses %}<option>{{ status }}</option>{% endfor %}
+                </select>
+                <select class="form-select" name="priority">
+                    {% for priority in priorities %}<option>{{ priority }}</option>{% endfor %}
+                </select>
+                <select class="form-select" name="assigned_to">
+                    {% for role in roles %}<option>{{ role }}</option>{% endfor %}
+                </select>
+                <button class="btn btn-primary w-100">Create Ticket</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="panel">
+            <div class="panel-heading"><h3>Ticket Queue</h3><span>Closed tickets are final</span></div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>ID</th><th>Issue</th><th>Status</th><th>Priority</th><th>Assigned</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    {% for ticket in tickets %}
+                        <tr class="{{ 'table-danger' if ticket.priority == 'High' and ticket.status != 'Closed' else '' }}">
+                            <form method="post" action="{{ url_for('update_ticket', ticket_id=ticket.ticket_id) }}">
+                                <td>{{ ticket.ticket_id }}</td>
+                                <td>
+                                    <strong>{{ ticket.title }}</strong>
+                                    <div class="small text-muted">{{ ticket.description }}</div>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm" name="status">
+                                        {% for status in statuses %}
+                                            <option {{ 'selected' if status == ticket.status else '' }}>{{ status }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm priority-{{ ticket.priority|lower }}" name="priority">
+                                        {% for priority in priorities %}
+                                            <option {{ 'selected' if priority == ticket.priority else '' }}>{{ priority }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm" name="assigned_to">
+                                        {% for role in roles %}
+                                            <option {{ 'selected' if role == ticket.assigned_to else '' }}>{{ role }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td class="actions">
+                                    <button class="btn btn-sm btn-outline-primary">Update</button>
+                            </form>
+                                    <form method="post" action="{{ url_for('delete_ticket', ticket_id=ticket.ticket_id) }}" class="d-inline">
+                                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No support tickets yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

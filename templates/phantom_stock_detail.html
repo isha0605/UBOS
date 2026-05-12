@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block page_title %}{{ product.name }} Phantom Risk{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>{{ product.name }}</h3>
+                <span>Operational inventory reliability</span>
+            </div>
+            <div class="confidence-hero {{ analysis.phantom_risk_level|lower }}">
+                <div>
+                    <span>Phantom Risk Score</span>
+                    <strong>{{ analysis.phantom_risk_score }}</strong>
+                    <small>{{ analysis.phantom_risk_level }} phantom stock probability</small>
+                </div>
+                <div class="confidence-ring">{{ analysis.phantom_risk_score }}%</div>
+            </div>
+            {% if analysis.phantom_risk_level in ['High', 'Critical'] %}
+                <div class="alert alert-warning mt-4">
+                    Phantom Stock Risk Detected. ERP stock may not reflect usable inventory. Manual verification recommended.
+                </div>
+            {% endif %}
+            <div class="detail-grid">
+                <div><span>ERP Stock</span><strong>{{ product.stock_quantity }}</strong></div>
+                <div><span>Confidence</span><strong>{{ confidence.confidence_score }} / {{ confidence.confidence_level }}</strong></div>
+                <div><span>Dispatch Reliability</span><strong>{{ confidence.dispatch_risk }} risk</strong></div>
+                <div><span>Warehouse Consistency</span><strong>{{ confidence.warehouse_consistency_status }}</strong></div>
+                <div><span>Stale Inventory</span><strong>{{ analysis.stale_inventory_days }} days</strong></div>
+                <div><span>Dispatch Failures</span><strong>{{ analysis.dispatch_failure_count }}</strong></div>
+                <div><span>Warehouse Mismatches</span><strong>{{ analysis.warehouse_mismatch_count }}</strong></div>
+                <div><span>Manual Adjustments</span><strong>{{ analysis.manual_adjustment_frequency }}</strong></div>
+                <div><span>Unresolved Issues</span><strong>{{ analysis.unresolved_inventory_tickets }}</strong></div>
+                <div><span>Damaged Reports</span><strong>{{ analysis.damaged_report_count }}</strong></div>
+                <div><span>Unofficial Reservation</span><strong>{{ "Yes" if analysis.unofficial_reservation_flag else "No" }}</strong></div>
+            </div>
+            <div class="impact-note mt-4">
+                <span>Risk Explanation</span>
+                <p>{{ analysis.risk_reason }}</p>
+            </div>
+            <div class="impact-note mt-4">
+                <span>Recommended Action</span>
+                <p>{{ analysis.recommended_action }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Movement History</h3>
+                <span>Recent sales movement</span>
+            </div>
+            <div class="timeline">
+                {% for sale in sales_history %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div>
+                            <strong>{{ sale.quantity }} unit(s) sold</strong>
+                            <span>{{ sale.timestamp }}</span>
+                            <p>₹{{ "%.2f"|format(sale.total_price) }} transaction value</p>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="muted-box">No recent movement recorded.</div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="panel mt-4">
+            <div class="panel-heading">
+                <h3>Open Operational Issues</h3>
+                <span>Helpdesk impact</span>
+            </div>
+            <div class="timeline">
+                {% for ticket in related_tickets %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div>
+                            <strong>{{ ticket.title }}</strong>
+                            <span>{{ ticket.status }} / {{ ticket.priority }} / {{ ticket.updated_at }}</span>
+                            <p>{{ ticket.description }}</p>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="muted-box">No unresolved inventory-related tickets.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

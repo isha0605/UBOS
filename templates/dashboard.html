@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block page_title %}Operations Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Total Revenue</span>
+            <strong>₹{{ "%.2f"|format(kpis.revenue) }}</strong>
+            <small>Booked sales</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Products</span>
+            <strong>{{ kpis.products }}</strong>
+            <small>Active SKUs</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Leads</span>
+            <strong>{{ kpis.leads }}</strong>
+            <small>CRM records</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card warning">
+            <span>Tickets</span>
+            <strong>{{ kpis.open_tickets }}</strong>
+            <small>Not closed</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card warning">
+            <span>Commitments At Risk</span>
+            <strong>{{ commitments.at_risk }}</strong>
+            <small>Needs attention</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Avg Fulfillment</span>
+            <strong>{{ commitments.avg_fulfillment }}</strong>
+            <small>Days after creation</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card danger">
+            <span>SLA Breaches</span>
+            <strong>{{ commitments.breaches }}</strong>
+            <small>Past deadline</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Trust Score</span>
+            <strong>{{ commitments.trust_score }}</strong>
+            <small>Operational reliability</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Inventory Confidence</span>
+            <strong>{{ inventory_confidence.avg_score }}</strong>
+            <small>Average score</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card danger">
+            <span>Low Confidence Stock</span>
+            <strong>{{ inventory_confidence.low }}</strong>
+            <small>Verify before promise</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card warning">
+            <span>Dispatch Risk</span>
+            <strong>{{ inventory_confidence.high_risk }}</strong>
+            <small>High-risk items</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card danger">
+            <span>Phantom Stock Risk</span>
+            <strong>{{ phantom.at_risk }}</strong>
+            <small>High or critical items</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card warning">
+            <span>Avg Phantom Score</span>
+            <strong>{{ phantom.avg_score }}</strong>
+            <small>Operational stock reliability</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Revenue Trend</h3>
+            </div>
+            <canvas id="salesChart" height="120"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Inventory Position</h3>
+            </div>
+            <canvas id="stockChart" height="190"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Service Queue</h3>
+            </div>
+            <canvas id="ticketChart" height="160"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Attention Needed</h3>
+                <span>Current exceptions</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <h4 class="section-label">Low Stock</h4>
+                    {% for product in low_stock %}
+                        <div class="alert-chip danger">{{ product.name }}: {{ product.stock_quantity }} left</div>
+                    {% else %}
+                        <div class="muted-box">No low stock alerts.</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <h4 class="section-label">Hot Leads</h4>
+                    {% for lead in hot_leads %}
+                        <div class="alert-chip hot">{{ lead.name }}: ₹{{ "%.0f"|format(lead.value) }}</div>
+                    {% else %}
+                        <div class="muted-box">No high-value leads yet.</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <h4 class="section-label">Urgent Tickets</h4>
+                    {% for ticket in urgent_tickets %}
+                        <div class="alert-chip priority">{{ ticket.title }}</div>
+                    {% else %}
+                        <div class="muted-box">No high-priority open tickets.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Department Reliability</h3>
+                <span>CommitSense</span>
+            </div>
+            <canvas id="reliabilityChart" height="170"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Confidence Distribution</h3>
+                <span>Inventory trust</span>
+            </div>
+            <canvas id="confidenceChart" height="170"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Dispatch Risk Alerts</h3>
+                <span>Manual verification recommended</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h4 class="section-label">High-Risk Inventory</h4>
+                    {% for item in high_risk_stock %}
+                        <div class="alert-chip danger">{{ item.name }}: {{ item.confidence_score }} confidence, {{ item.dispatch_risk }} risk</div>
+                    {% else %}
+                        <div class="muted-box">No high-risk inventory items.</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <h4 class="section-label">Recently Degraded</h4>
+                    {% for item in degraded_stock %}
+                        <div class="alert-chip hot">{{ item.name }}: {{ item.previous_score }} -> {{ item.new_score }}</div>
+                    {% else %}
+                        <div class="muted-box">No recent confidence drops.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Phantom Stock Distribution</h3>
+                <span>Low / medium / high / critical</span>
+            </div>
+            <canvas id="phantomDistributionChart" height="170"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Phantom Stock Alerts</h3>
+                <span>ERP stock may not be usable</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h4 class="section-label">High-Risk Items</h4>
+                    {% for item in phantom_risk_stock %}
+                        <div class="alert-chip danger">{{ item.name }}: {{ item.phantom_risk_score }} risk, {{ item.phantom_risk_level }}</div>
+                    {% else %}
+                        <div class="muted-box">No high phantom stock risk detected.</div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-6">
+                    <h4 class="section-label">Unstable Categories</h4>
+                    {% for category in unstable_categories %}
+                        <div class="alert-chip hot">{{ category.category }}: {{ category.avg_score }} avg risk across {{ category.count }} item(s)</div>
+                    {% else %}
+                        <div class="muted-box">No unstable inventory categories yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Dispatch Failure Analytics</h3>
+                <span>Failure signals by item</span>
+            </div>
+            <canvas id="dispatchFailureChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Warehouse Inconsistency Trends</h3>
+                <span>Mismatch signal distribution</span>
+            </div>
+            <canvas id="warehouseMismatchChart" height="180"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+const salesLabels = {{ sales_over_time|map(attribute='sale_date')|list|tojson }};
+const salesData = {{ sales_over_time|map(attribute='revenue')|list|tojson }};
+const stockLabels = {{ stock_distribution|map(attribute='name')|list|tojson }};
+const stockData = {{ stock_distribution|map(attribute='stock_quantity')|list|tojson }};
+const ticketLabels = {{ ticket_breakdown|map(attribute='status')|list|tojson }};
+const ticketData = {{ ticket_breakdown|map(attribute='count')|list|tojson }};
+const reliabilityLabels = {{ reliability|map(attribute='department')|list|tojson }};
+const reliabilityData = {{ reliability|map(attribute='reliability')|list|tojson }};
+const confidenceLabels = {{ confidence_dist|map(attribute='level')|list|tojson }};
+const confidenceData = {{ confidence_dist|map(attribute='count')|list|tojson }};
+const phantomLabels = {{ phantom_dist|map(attribute='level')|list|tojson }};
+const phantomData = {{ phantom_dist|map(attribute='count')|list|tojson }};
+const dispatchFailureLabels = {{ phantom_failures|map(attribute='name')|list|tojson }};
+const dispatchFailureData = {{ phantom_failures|map(attribute='count')|list|tojson }};
+const warehouseMismatchLabels = {{ phantom_warehouse_trends|map(attribute='mismatches')|list|tojson }};
+const warehouseMismatchData = {{ phantom_warehouse_trends|map(attribute='items')|list|tojson }};
+
+new Chart(document.getElementById("salesChart"), {
+    type: "line",
+    data: {
+        labels: salesLabels,
+        datasets: [{ label: "Revenue", data: salesData, borderColor: "#226f54", backgroundColor: "rgba(34,111,84,.15)", tension: .35, fill: true }]
+    }
+});
+
+new Chart(document.getElementById("stockChart"), {
+    type: "bar",
+    data: {
+        labels: stockLabels,
+        datasets: [{ label: "Units", data: stockData, backgroundColor: "#3b82f6" }]
+    },
+    options: { indexAxis: "y" }
+});
+
+new Chart(document.getElementById("ticketChart"), {
+    type: "doughnut",
+    data: {
+        labels: ticketLabels,
+        datasets: [{ data: ticketData, backgroundColor: ["#dc2626", "#f59e0b", "#16a34a"] }]
+    }
+});
+
+new Chart(document.getElementById("reliabilityChart"), {
+    type: "bar",
+    data: {
+        labels: reliabilityLabels,
+        datasets: [{ label: "Reliability %", data: reliabilityData, backgroundColor: "#2f6f5e" }]
+    },
+    options: { indexAxis: "y" }
+});
+
+new Chart(document.getElementById("confidenceChart"), {
+    type: "doughnut",
+    data: {
+        labels: confidenceLabels,
+        datasets: [{ data: confidenceData, backgroundColor: ["#16a34a", "#f59e0b", "#dc2626"] }]
+    }
+});
+
+new Chart(document.getElementById("phantomDistributionChart"), {
+    type: "doughnut",
+    data: {
+        labels: phantomLabels,
+        datasets: [{ data: phantomData, backgroundColor: ["#16a34a", "#f59e0b", "#dc2626", "#7f1d1d"] }]
+    }
+});
+
+new Chart(document.getElementById("dispatchFailureChart"), {
+    type: "bar",
+    data: {
+        labels: dispatchFailureLabels,
+        datasets: [{ label: "Failure signals", data: dispatchFailureData, backgroundColor: "#b42318" }]
+    },
+    options: { indexAxis: "y" }
+});
+
+new Chart(document.getElementById("warehouseMismatchChart"), {
+    type: "bar",
+    data: {
+        labels: warehouseMismatchLabels,
+        datasets: [{ label: "Items", data: warehouseMismatchData, backgroundColor: "#92400e" }]
+    },
+    options: { indexAxis: "y" }
+});
+</script>
+{% endblock %}

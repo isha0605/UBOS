@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block page_title %}CommitSense{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Active</span>
+            <strong>{{ metrics.active }}</strong>
+            <small>Open promises</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card warning">
+            <span>At Risk</span>
+            <strong>{{ metrics.at_risk }}</strong>
+            <small>Drift detected</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card danger">
+            <span>Delayed</span>
+            <strong>{{ metrics.delayed }}</strong>
+            <small>Past deadline</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Completion Rate</span>
+            <strong>{{ metrics.completion_rate }}%</strong>
+            <small>Closed commitments</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>New Commitment</h3>
+                <span>Operational promise</span>
+            </div>
+            <form method="post" class="stacked-form">
+                <input class="form-control" name="title" placeholder="Title" required>
+                <textarea class="form-control" name="description" rows="3" placeholder="Promise details" required></textarea>
+                <select class="form-select" name="source_module">
+                    {% for module in source_modules %}<option>{{ module }}</option>{% endfor %}
+                </select>
+                <input class="form-control" name="related_entity_id" type="number" min="1" placeholder="Related record ID">
+                <input class="form-control" name="owner_name" placeholder="Owner name" required>
+                <select class="form-select" name="department">
+                    {% for department in departments %}<option>{{ department }}</option>{% endfor %}
+                </select>
+                <input class="form-control" name="promised_deadline" type="date" required>
+                <textarea class="form-control" name="impact_note" rows="3" placeholder="Business impact note"></textarea>
+                <button class="btn btn-primary w-100">Create Commitment</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Commitment Register</h3>
+                <span>Promise accountability across modules</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Commitment</th><th>Source</th><th>Owner</th><th>Deadline</th><th>Status</th><th>Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for commitment in commitments %}
+                        <tr>
+                            <td>{{ commitment.commitment_id }}</td>
+                            <td>
+                                <a href="{{ url_for('commitment_detail', commitment_id=commitment.commitment_id) }}">{{ commitment.title }}</a>
+                                <div class="small text-muted">{{ commitment.department }}</div>
+                            </td>
+                            <td>{{ commitment.source_module }} #{{ commitment.related_entity_id or '-' }}</td>
+                            <td>{{ commitment.owner_name }}</td>
+                            <td><span class="status-pill {{ deadline_class(commitment) }}">{{ deadline_label(commitment) }}</span></td>
+                            <td><span class="status-pill {{ commitment.current_status|lower|replace(' ', '-') }}">{{ commitment.current_status }}</span></td>
+                            <td><span class="risk-badge {{ commitment.risk_level|lower }}">{{ commitment.risk_level }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">No commitments yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Department Reliability</h3>
+                <span>Completed / total</span>
+            </div>
+            <canvas id="commitmentReliabilityChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Operational Trust</h3>
+                <span>Execution consistency</span>
+            </div>
+            <div class="trust-score">{{ metrics.trust_score }}</div>
+            <p class="text-muted mb-0">Score decreases when commitments become at risk, delayed, or breach SLA deadlines.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+new Chart(document.getElementById("commitmentReliabilityChart"), {
+    type: "bar",
+    data: {
+        labels: {{ reliability|map(attribute='department')|list|tojson }},
+        datasets: [{ label: "Reliability %", data: {{ reliability|map(attribute='reliability')|list|tojson }}, backgroundColor: "#2f6f5e" }]
+    },
+    options: { indexAxis: "y" }
+});
+</script>
+{% endblock %}

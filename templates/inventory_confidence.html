@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block page_title %}Inventory Confidence{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Average Confidence</span>
+            <strong>{{ metrics.avg_score }}</strong>
+            <small>Across tracked items</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>High Confidence</span>
+            <strong>{{ metrics.high }}</strong>
+            <small>Commit-ready</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card warning">
+            <span>Medium Confidence</span>
+            <strong>{{ metrics.medium }}</strong>
+            <small>Watch before dispatch</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card danger">
+            <span>Low Confidence</span>
+            <strong>{{ metrics.low }}</strong>
+            <small>Manual verification</small>
+        </div>
+    </div>
+</div>
+
+{% if metrics.low %}
+    <div class="alert alert-warning">
+        Inventory confidence low. Manual verification recommended before customer commitment.
+    </div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Inventory Reliability Register</h3>
+                <span>Lowest confidence first</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Item</th><th>Score</th><th>QC</th><th>Warehouse</th><th>Tickets</th><th>Stale</th><th>Dispatch Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for profile in profiles %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('inventory_confidence_detail', product_id=profile.inventory_item_id) }}">{{ profile.name }}</a>
+                                <div class="small text-muted">{{ profile.stock_quantity }} units available</div>
+                            </td>
+                            <td>
+                                <div class="confidence-meter">
+                                    <span style="width: {{ profile.confidence_score }}%"></span>
+                                </div>
+                                <span class="risk-badge {{ profile.confidence_level|lower }}">{{ profile.confidence_score }} / {{ profile.confidence_level }}</span>
+                            </td>
+                            <td>{{ profile.qc_status }}</td>
+                            <td>{{ profile.warehouse_consistency_status }}</td>
+                            <td>{{ profile.unresolved_ticket_count }}</td>
+                            <td>{{ profile.stale_record_days }} days</td>
+                            <td><span class="risk-badge {{ profile.dispatch_risk|lower }}">{{ profile.dispatch_risk }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">Add inventory items to begin confidence scoring.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Confidence Distribution</h3>
+                <span>High / medium / low</span>
+            </div>
+            <canvas id="confidenceDistributionChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Warehouse Reliability</h3>
+                <span>Consistency status</span>
+            </div>
+            <canvas id="warehouseChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Trust Decay Events</h3>
+                <span>Recent score drops</span>
+            </div>
+            {% for item in degraded %}
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div>
+                        <strong>{{ item.name }} dropped {{ item.previous_score }} -> {{ item.new_score }}</strong>
+                        <span>{{ item.created_at }}</span>
+                        <p>{{ item.reason }}</p>
+                    </div>
+                </div>
+            {% else %}
+                <div class="muted-box">No recent confidence degradation.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+new Chart(document.getElementById("confidenceDistributionChart"), {
+    type: "doughnut",
+    data: {
+        labels: {{ distribution|map(attribute='level')|list|tojson }},
+        datasets: [{ data: {{ distribution|map(attribute='count')|list|tojson }}, backgroundColor: ["#16a34a", "#f59e0b", "#dc2626"] }]
+    }
+});
+
+new Chart(document.getElementById("warehouseChart"), {
+    type: "bar",
+    data: {
+        labels: {{ warehouse_chart|map(attribute='status')|list|tojson }},
+        datasets: [{ label: "Items", data: {{ warehouse_chart|map(attribute='count')|list|tojson }}, backgroundColor: "#315f9f" }]
+    },
+    options: { indexAxis: "y" }
+});
+</script>
+{% endblock %}

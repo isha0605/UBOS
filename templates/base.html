@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title or "UBOS" }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="d-flex min-vh-100">
+        <aside class="sidebar p-3">
+            <div class="brand mb-4">
+                <div class="brand-mark">U</div>
+                <div>
+                    <h1>UBOS</h1>
+                    <span>Operations Console</span>
+                </div>
+            </div>
+            <nav class="nav flex-column gap-1">
+                <a class="nav-link {{ 'active' if request.path == '/dashboard' else '' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a class="nav-link {{ 'active' if request.path == '/inventory' else '' }}" href="{{ url_for('inventory') }}">Inventory</a>
+                <a class="nav-link {{ 'active' if request.path == '/crm' else '' }}" href="{{ url_for('crm') }}">CRM</a>
+                <a class="nav-link {{ 'active' if request.path == '/helpdesk' else '' }}" href="{{ url_for('helpdesk') }}">Helpdesk</a>
+                <a class="nav-link {{ 'active' if request.path == '/sales' else '' }}" href="{{ url_for('sales') }}">Sales</a>
+                <a class="nav-link {{ 'active' if request.path.startswith('/inventory-confidence') else '' }}" href="{{ url_for('inventory_confidence') }}">Inventory Confidence</a>
+                <a class="nav-link {{ 'active' if request.path.startswith('/phantom-stock') else '' }}" href="{{ url_for('phantom_stock') }}">Phantom Stock</a>
+                <a class="nav-link {{ 'active' if request.path.startswith('/commitments') else '' }}" href="{{ url_for('commitments') }}">CommitSense</a>
+            </nav>
+            <div class="role-box mt-auto">
+                <span class="small text-uppercase">Signed in as</span>
+                <strong>Operations Admin</strong>
+            </div>
+        </aside>
+        <main class="content flex-grow-1">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow mb-1">Operations / {{ request.endpoint|replace('_', ' ')|title }}</p>
+                    <h2 class="mb-0">{% block page_title %}Dashboard{% endblock %}</h2>
+                </div>
+                <span class="badge text-bg-light">Today</span>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="px-4 pt-3">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="p-4">
+                {% block content %}{% endblock %}
+            </section>
+        </main>
+    </div>
+    <script>
+        document.querySelectorAll(".btn-close").forEach((button) => {
+            button.addEventListener("click", () => button.closest(".alert").remove());
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

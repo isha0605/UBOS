@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block page_title %}{{ product.name }} Confidence{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>{{ product.name }}</h3>
+                <span>Inventory item #{{ product.product_id }}</span>
+            </div>
+            <div class="confidence-hero {{ profile.confidence_level|lower }}">
+                <div>
+                    <span>Confidence Score</span>
+                    <strong>{{ profile.confidence_score }}</strong>
+                    <small>{{ profile.confidence_level }} confidence / {{ profile.dispatch_risk }} dispatch risk</small>
+                </div>
+                <div class="confidence-ring">{{ profile.confidence_score }}%</div>
+            </div>
+            {% if profile.confidence_level == 'Low' %}
+                <div class="alert alert-warning mt-4">
+                    Inventory confidence low. Manual verification recommended before customer commitment.
+                </div>
+            {% endif %}
+            {% if phantom and phantom.phantom_risk_level in ['High', 'Critical'] %}
+                <div class="alert alert-warning mt-4">
+                    Phantom Stock Risk Detected. ERP stock may not reflect usable inventory. Manual verification recommended.
+                </div>
+            {% endif %}
+            <div class="detail-grid">
+                <div><span>Stock</span><strong>{{ product.stock_quantity }}</strong></div>
+                <div><span>QC</span><strong>{{ profile.qc_status }}</strong></div>
+                <div><span>Warehouse</span><strong>{{ profile.warehouse_consistency_status }}</strong></div>
+                <div><span>Damaged Reports</span><strong>{{ profile.damaged_reports_count }}</strong></div>
+                <div><span>Unresolved Tickets</span><strong>{{ profile.unresolved_ticket_count }}</strong></div>
+                <div><span>Stale Record</span><strong>{{ profile.stale_record_days }} days</strong></div>
+                {% if phantom %}
+                    <div><span>Phantom Risk</span><strong>{{ phantom.phantom_risk_score }} / {{ phantom.phantom_risk_level }}</strong></div>
+                    <div><span>Dispatch Reliability</span><strong>{{ profile.dispatch_risk }} risk</strong></div>
+                {% endif %}
+            </div>
+            <div class="impact-note mt-4">
+                <span>Risk Indicators</span>
+                <p>{{ profile.notes }}</p>
+            </div>
+            {% if phantom %}
+                <div class="impact-note mt-4">
+                    <span>Phantom Stock Explanation</span>
+                    <p>{{ phantom.risk_reason }}</p>
+                </div>
+                <div class="impact-note mt-4">
+                    <span>Recommended Action</span>
+                    <p>{{ phantom.recommended_action }}</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Update Confidence Controls</h3>
+                <span>Warehouse validation</span>
+            </div>
+            <form method="post" class="stacked-form">
+                <input type="hidden" name="action" value="controls">
+                <select class="form-select" name="warehouse_consistency_status">
+                    {% for status in warehouse_statuses %}
+                        <option {{ 'selected' if status == profile.warehouse_consistency_status else '' }}>{{ status }}</option>
+                    {% endfor %}
+                </select>
+                <select class="form-select" name="qc_status">
+                    {% for status in qc_statuses %}
+                        <option {{ 'selected' if status == profile.qc_status else '' }}>{{ status }}</option>
+                    {% endfor %}
+                </select>
+                <input class="form-control" name="damaged_reports_count" type="number" min="0" value="{{ profile.damaged_reports_count }}">
+                <input class="form-control" name="last_verified_at" type="date" value="{{ profile.last_verified_at or '' }}">
+                <textarea class="form-control" name="notes" rows="3" placeholder="Warehouse note">{{ profile.notes }}</textarea>
+                <button class="btn btn-primary w-100">Recalculate Confidence</button>
+            </form>
+            <form method="post" class="mt-4">
+                <input type="hidden" name="action" value="verify">
+                <input type="hidden" name="actor" value="Warehouse Lead">
+                <input type="hidden" name="note" value="Manual stock and QC verification completed.">
+                <button class="btn btn-outline-primary w-100">Mark Verified</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-xl-12">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Verification Timeline</h3>
+                <span>Confidence history</span>
+            </div>
+            <div class="timeline">
+                {% for event in history %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div>
+                            <strong>{{ event.previous_score }} -> {{ event.new_score }}</strong>
+                            <span>{{ event.created_at }}</span>
+                            <p>{{ event.reason }}</p>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="muted-box">No confidence history yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

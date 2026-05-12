@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block page_title %}Phantom Stock Detection{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card">
+            <span>Tracked Items</span>
+            <strong>{{ metrics.total }}</strong>
+            <small>Inventory analyzed</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card warning">
+            <span>Medium Risk</span>
+            <strong>{{ metrics.medium }}</strong>
+            <small>Watch list</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card danger">
+            <span>High Risk</span>
+            <strong>{{ metrics.high }}</strong>
+            <small>Verify before dispatch</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="kpi-card danger">
+            <span>Critical Risk</span>
+            <strong>{{ metrics.critical }}</strong>
+            <small>Freeze promises</small>
+        </div>
+    </div>
+</div>
+
+{% if metrics.at_risk %}
+    <div class="alert alert-warning">
+        Phantom Stock Risk Detected. ERP stock may not reflect usable inventory. Manual verification recommended.
+    </div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Operational Reliability Register</h3>
+                <span>Highest phantom probability first</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Item</th><th>Risk</th><th>Confidence</th><th>Stale</th><th>Mismatches</th><th>Tickets</th><th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in analyses %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('phantom_stock_detail', product_id=item.inventory_item_id) }}">{{ item.name }}</a>
+                                <div class="small text-muted">{{ item.stock_quantity }} ERP units available</div>
+                            </td>
+                            <td>
+                                <div class="confidence-meter">
+                                    <span class="{{ item.phantom_risk_level|lower }}" style="width: {{ item.phantom_risk_score }}%"></span>
+                                </div>
+                                <span class="risk-badge {{ item.phantom_risk_level|lower }}">{{ item.phantom_risk_score }} / {{ item.phantom_risk_level }}</span>
+                            </td>
+                            <td>{{ item.confidence_score or "N/A" }} / {{ item.confidence_level or "Unverified" }}</td>
+                            <td>{{ item.stale_inventory_days }} days</td>
+                            <td>{{ item.warehouse_mismatch_count }}</td>
+                            <td>{{ item.unresolved_inventory_tickets }}</td>
+                            <td>{{ item.recommended_action }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-4">Add inventory items to begin phantom stock analysis.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Risk Distribution</h3>
+                <span>Operational stock reliability</span>
+            </div>
+            <canvas id="phantomDistributionChart" height="190"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Risk Heatmap</h3>
+                <span>Score intensity</span>
+            </div>
+            <div class="heatmap-list">
+                {% for item in heatmap %}
+                    <a class="heatmap-row {{ item.phantom_risk_level|lower }}" href="{{ url_for('phantom_stock_detail', product_id=item.inventory_item_id) }}">
+                        <span>{{ item.name }}</span>
+                        <strong>{{ item.phantom_risk_score }}</strong>
+                    </a>
+                {% else %}
+                    <div class="muted-box">No heatmap data yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Dispatch Failure Analytics</h3>
+                <span>Failure signals by inventory item</span>
+            </div>
+            <canvas id="dispatchFailureChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-5">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Warehouse Inconsistency Trends</h3>
+                <span>Mismatch signal clusters</span>
+            </div>
+            <canvas id="warehouseTrendChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="panel">
+            <div class="panel-heading">
+                <h3>Most Unstable Inventory Categories</h3>
+                <span>Grouped by product family prefix</span>
+            </div>
+            {% for category in unstable_categories %}
+                <div class="alert-chip hot">{{ category.category }}: {{ category.avg_score }} average phantom score across {{ category.count }} item(s)</div>
+            {% else %}
+                <div class="muted-box">No unstable categories detected.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+new Chart(document.getElementById("phantomDistributionChart"), {
+    type: "doughnut",
+    data: {
+        labels: {{ distribution|map(attribute='level')|list|tojson }},
+        datasets: [{ data: {{ distribution|map(attribute='count')|list|tojson }}, backgroundColor: ["#16a34a", "#f59e0b", "#dc2626", "#7f1d1d"] }]
+    }
+});
+
+new Chart(document.getElementById("dispatchFailureChart"), {
+    type: "bar",
+    data: {
+        labels: {{ dispatch_failures|map(attribute='name')|list|tojson }},
+        datasets: [{ label: "Failure signals", data: {{ dispatch_failures|map(attribute='count')|list|tojson }}, backgroundColor: "#b42318" }]
+    },
+    options: { indexAxis: "y" }
+});
+
+new Chart(document.getElementById("warehouseTrendChart"), {
+    type: "bar",
+    data: {
+        labels: {{ warehouse_trends|map(attribute='mismatches')|list|tojson }},
+        datasets: [{ label: "Items", data: {{ warehouse_trends|map(attribute='items')|list|tojson }}, backgroundColor: "#92400e" }]
+    },
+    options: { indexAxis: "y" }
+});
+</script>
+{% endblock %}

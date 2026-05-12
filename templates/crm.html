@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block page_title %}CRM Pipeline{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    {% for item in pipeline %}
+        <div class="col-md-4">
+            <div class="pipeline-card">
+                <span>{{ item.status }}</span>
+                <strong>{{ item.count }} leads</strong>
+                <small>₹{{ "%.0f"|format(item.value) }} pipeline value</small>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="panel">
+            <div class="panel-heading"><h3>New Lead</h3></div>
+            <form method="post" class="stacked-form">
+                <input class="form-control" name="name" placeholder="Lead or customer name" required>
+                <input class="form-control" name="contact_info" placeholder="Email / phone" required>
+                <select class="form-select" name="status">
+                    {% for status in statuses %}<option>{{ status }}</option>{% endfor %}
+                </select>
+                <input class="form-control" name="value" type="number" min="0" step="0.01" placeholder="Lead value" required>
+                <button class="btn btn-primary w-100">Add Lead</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="panel">
+            <div class="panel-heading"><h3>Leads</h3><span>Value >= ₹50,000 is flagged</span></div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>ID</th><th>Name</th><th>Contact</th><th>Status</th><th>Value</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    {% for lead in leads %}
+                        <tr class="{{ 'table-warning' if lead.value >= 50000 else '' }}">
+                            <form method="post" action="{{ url_for('update_lead', lead_id=lead.lead_id) }}">
+                                <td>{{ lead.lead_id }}</td>
+                                <td>{{ lead.name }} {% if lead.value >= 50000 %}<span class="badge text-bg-danger">Hot</span>{% endif %}</td>
+                                <td><input class="form-control form-control-sm" name="contact_info" value="{{ lead.contact_info }}" required></td>
+                                <td>
+                                    <select class="form-select form-select-sm" name="status">
+                                        {% for status in statuses %}
+                                            <option {{ 'selected' if status == lead.status else '' }}>{{ status }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td><input class="form-control form-control-sm" name="value" type="number" min="0" step="0.01" value="{{ lead.value }}" required></td>
+                                <td class="actions">
+                                    <button class="btn btn-sm btn-outline-primary">Update</button>
+                            </form>
+                                    <form method="post" action="{{ url_for('delete_lead', lead_id=lead.lead_id) }}" class="d-inline">
+                                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-muted py-4">No leads yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
